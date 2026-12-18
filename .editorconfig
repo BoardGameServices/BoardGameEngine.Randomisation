@@ -1,6 +1,13 @@
 root = true
 
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 [*.cs]
+indent_style = space
+indent_size = 4
 
 # Operator placement
 dotnet_style_operator_placement_when_wrapping = beginning_of_line
@@ -78,3 +85,6 @@ dotnet_diagnostic.IDE0005.severity = warning
 # Using directive ordering
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
+
+[*.md]
+trim_trailing_whitespace = false
