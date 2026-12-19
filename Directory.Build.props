@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <!-- Framework -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Code quality -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+
+    <!-- Packaging -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>
