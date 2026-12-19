@@ -1,5 +1,49 @@
 #!/bin/sh
 
-echo "Running pre-commit hook..."
+run_check() {
+    description="$1"
+    shift
+
+    echo ""
+    echo "$description..."
+
+    "$@"
+
+    exit_code=$?
+
+    if [ "$exit_code" -ne 0 ]; then
+        echo ""
+        echo "FAILED: $description" >&2
+        echo "Commit blocked. Resolve the errors above and try again." >&2
+        exit "$exit_code"
+    fi
+
+    echo "PASSED: $description"
+}
+
+echo "Running pre-commit checks..."
+
+# Verify prerequisites
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "ERROR: The .NET CLI could not be found." >&2
+    echo "Install the .NET 10 SDK before committing." >&2
+    exit 1
+fi
+
+# Execute quality gates
+run_check "Restoring dependencies" \
+    dotnet restore
+
+run_check "Verifying formatting" \
+    dotnet format --verify-no-changes --no-restore
+
+run_check "Building solution" \
+    dotnet build --configuration Release --no-restore
+
+run_check "Running unit tests" \
+    dotnet test --configuration Release --no-build
+
+echo ""
+echo "All pre-commit checks passed."
 
 exit 0
