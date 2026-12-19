@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    uses: ./.github/workflows/dotnet-build.yml
+
+  static-analysis:
+    uses: ./.github/workflows/dotnet-static-analysis.yml
+
+  unit-tests:
+    uses: ./.github/workflows/dotnet-unit-tests.yml
