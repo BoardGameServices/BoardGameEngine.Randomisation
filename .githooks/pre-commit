@@ -21,7 +21,24 @@ run_check() {
     echo "PASSED: $description"
 }
 
+has_only_documentation_changes() {
+    git diff --cached --quiet --no-renames
+    diff_status=$?
+
+    if [ "$diff_status" -ne 1 ]; then
+        return 1
+    fi
+
+    git diff --cached --quiet --no-renames -- ':(exclude)*.md'
+}
+
 echo "Running pre-commit checks..."
+
+if has_only_documentation_changes; then
+    echo "Documentation-only changes detected."
+    echo "Skipping .NET quality checks."
+    exit 0
+fi
 
 # Verify prerequisites
 if ! command -v dotnet >/dev/null 2>&1; then
