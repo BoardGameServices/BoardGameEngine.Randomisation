@@ -56,6 +56,30 @@ fi
 
 start_time=$(date +%s)
 
+# Export the index before changing directories. Leave unstaged work in place.
+repo_root=$PWD
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/randomisation.XXXXXXXX") || {
+    echo "ERROR: Could not create a temporary directory for staged files." >&2
+    exit 1
+}
+
+cleanup() {
+    status=$?
+    cd "$repo_root" && rm -rf -- "$snapshot" || {
+        echo "ERROR: Could not clean up $snapshot." >&2
+        exit 1
+    }
+    exit "$status"
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+if ! git checkout-index --all --prefix="$snapshot/" || ! cd "$snapshot"; then
+    echo "ERROR: Could not prepare the staged files. Commit blocked." >&2
+    exit 1
+fi
+
 # Execute quality gates
 run_check "Restoring dependencies" \
     "Check your package sources, dependency versions and network connectivity." \

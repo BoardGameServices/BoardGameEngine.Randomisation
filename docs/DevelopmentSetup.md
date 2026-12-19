@@ -69,7 +69,8 @@ git hook run pre-commit
 
 ### Quality checks
 
-The pre-commit hook performs the following checks in sequence:
+The hook copies the staged files into a temporary directory and runs the
+following checks there. Unstaged edits and untracked files are excluded.
 
 1. Restore dependencies.
 2. Verify code formatting.
@@ -79,6 +80,8 @@ The pre-commit hook performs the following checks in sequence:
 If any check fails, the commit is blocked until the issue is resolved.
 
 Quality checks are skipped when all staged changes are Markdown files.
+With nothing staged, a manual hook run checks the current index. To check
+unstaged edits, run the .NET commands directly in your working directory.
 
 ### Resolving formatting issues
 
@@ -88,4 +91,6 @@ To automatically correct formatting issues, run:
 dotnet format
 ```
 
-Review and stage any resulting changes before retrying the commit.
+Run this in your working directory. Review and stage any resulting changes
+before retrying the commit. If the fix is already present locally, check
+`git diff --staged` to confirm that the correction is staged.
