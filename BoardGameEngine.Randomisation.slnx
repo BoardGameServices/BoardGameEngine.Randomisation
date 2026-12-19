@@ -6,7 +6,7 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
-    <File Path="Nuget.config" />
+    <File Path="NuGet.config" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
