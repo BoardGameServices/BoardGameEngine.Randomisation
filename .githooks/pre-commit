@@ -73,7 +73,10 @@ run_check "Running unit tests" \
     "Review the failed tests and run 'dotnet test' to verify your changes." \
     dotnet test --configuration Release --no-build
 
+end_time=$(date +%s)
+total_duration=$((end_time - start_time))
+
 echo ""
-echo "All pre-commit checks passed."
+echo "All pre-commit checks passed in ${total_duration}s."
 
 exit 0
