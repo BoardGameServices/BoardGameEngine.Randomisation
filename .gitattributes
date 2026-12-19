@@ -3,3 +3,6 @@
 
 # Ensure shell scripts always use LF line endings
 *.sh text eol=lf
+
+# Ensure Git hooks always use LF line endings
+.githooks/* text eol=lf
