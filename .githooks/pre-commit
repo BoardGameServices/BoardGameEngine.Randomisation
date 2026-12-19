@@ -2,7 +2,8 @@
 
 run_check() {
     description="$1"
-    shift
+    failure_message="$2"
+    shift 2
 
     echo ""
     echo "$description..."
@@ -17,9 +18,10 @@ run_check() {
     check_duration=$((check_end - check_start))
 
     if [ "$exit_code" -ne 0 ]; then
-        echo ""
+        echo "" >&2
         echo "FAILED: $description (${check_duration}s)" >&2
-        echo "Commit blocked. Resolve the errors above and try again." >&2
+        echo "Commit blocked." >&2
+        echo "$failure_message" >&2
         exit "$exit_code"
     fi
 
@@ -56,15 +58,19 @@ start_time=$(date +%s)
 
 # Execute quality gates
 run_check "Restoring dependencies" \
+    "Check your package sources, dependency versions and network connectivity." \
     dotnet restore
 
 run_check "Verifying formatting" \
+    "Run 'dotnet format', review and stage the resulting changes before retrying." \
     dotnet format --verify-no-changes --no-restore
 
 run_check "Building solution" \
+    "Resolve the compilation errors or analyzer diagnostics shown above." \
     dotnet build --configuration Release --no-restore
 
 run_check "Running unit tests" \
+    "Review the failed tests and run 'dotnet test' to verify your changes." \
     dotnet test --configuration Release --no-build
 
 echo ""
