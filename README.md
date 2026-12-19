@@ -26,6 +26,11 @@ Initial development will focus on:
 
 Additional functionality will be introduced incrementally.
 
+## Development
+
+For prerequisites, local development instructions and pre-commit hook
+configuration, see the [Development Setup Guide](docs/DevelopmentSetup.md).
+
 ## Project status
 
 This project is in early development. A NuGet package is not yet available.

@@ -1,0 +1,106 @@
+#!/bin/sh
+
+run_check() {
+    description="$1"
+    failure_message="$2"
+    shift 2
+
+    echo ""
+    echo "$description..."
+
+    check_start=$(date +%s)
+
+    "$@"
+
+    exit_code=$?
+
+    check_end=$(date +%s)
+    check_duration=$((check_end - check_start))
+
+    if [ "$exit_code" -ne 0 ]; then
+        echo "" >&2
+        echo "FAILED: $description (${check_duration}s)" >&2
+        echo "Commit blocked." >&2
+        echo "$failure_message" >&2
+        exit "$exit_code"
+    fi
+
+    echo "PASSED: $description (${check_duration}s)"
+}
+
+has_only_documentation_changes() {
+    git diff --cached --quiet --no-renames
+    diff_status=$?
+
+    if [ "$diff_status" -ne 1 ]; then
+        return 1
+    fi
+
+    git diff --cached --quiet --no-renames -- ':(exclude)*.md'
+}
+
+echo "Running pre-commit checks..."
+
+if has_only_documentation_changes; then
+    echo "Documentation-only changes detected."
+    echo "Skipping .NET quality checks."
+    exit 0
+fi
+
+# Verify prerequisites
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "ERROR: The .NET CLI could not be found." >&2
+    echo "Install the .NET 10 SDK before committing." >&2
+    exit 1
+fi
+
+start_time=$(date +%s)
+
+# Export the index before changing directories. Leave unstaged work in place.
+repo_root=$PWD
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/randomisation.XXXXXXXX") || {
+    echo "ERROR: Could not create a temporary directory for staged files." >&2
+    exit 1
+}
+
+cleanup() {
+    status=$?
+    cd "$repo_root" && rm -rf -- "$snapshot" || {
+        echo "ERROR: Could not clean up $snapshot." >&2
+        exit 1
+    }
+    exit "$status"
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+if ! git checkout-index --all --prefix="$snapshot/" || ! cd "$snapshot"; then
+    echo "ERROR: Could not prepare the staged files. Commit blocked." >&2
+    exit 1
+fi
+
+# Execute quality gates
+run_check "Restoring dependencies" \
+    "Check your package sources, dependency versions and network connectivity." \
+    dotnet restore
+
+run_check "Verifying formatting" \
+    "Run 'dotnet format', review and stage the resulting changes before retrying." \
+    dotnet format --verify-no-changes --no-restore
+
+run_check "Building solution" \
+    "Resolve the compilation errors or analyzer diagnostics shown above." \
+    dotnet build --configuration Release --no-restore
+
+run_check "Running unit tests" \
+    "Review the failed tests and run 'dotnet test' to verify your changes." \
+    dotnet test --configuration Release --no-build
+
+end_time=$(date +%s)
+total_duration=$((end_time - start_time))
+
+echo ""
+echo "All pre-commit checks passed in ${total_duration}s."
+
+exit 0
