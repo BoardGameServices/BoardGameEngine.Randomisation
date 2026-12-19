@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/BoardGameEngine.Randomisation/BoardGameEngine.Randomisation.csproj" />
   </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/UnitTests/BoardGameEngine.Randomisation.UnitTests/BoardGameEngine.Randomisation.UnitTests.csproj" />
+  </Folder>
 </Solution>
