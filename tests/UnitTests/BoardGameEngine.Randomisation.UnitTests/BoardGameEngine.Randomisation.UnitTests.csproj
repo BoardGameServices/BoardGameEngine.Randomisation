@@ -9,7 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../../src/BoardGameEngine.Randomisation/BoardGameEngine.Randomisation.csproj" />
   </ItemGroup>
 
