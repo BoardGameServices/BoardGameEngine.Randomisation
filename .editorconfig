@@ -88,3 +88,7 @@ dotnet_separate_import_directive_groups = false
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Allow MethodUnderTest_Scenario_ExpectedBehaviour naming in test classes
+[tests/**/*Tests.cs]
+dotnet_diagnostic.CA1707.severity = none
