@@ -4,5 +4,9 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+    
+  <ItemGroup>
+    <InternalsVisibleTo Include="BoardGameEngine.Randomisation.UnitTests" />
+  </ItemGroup>
 
 </Project>
