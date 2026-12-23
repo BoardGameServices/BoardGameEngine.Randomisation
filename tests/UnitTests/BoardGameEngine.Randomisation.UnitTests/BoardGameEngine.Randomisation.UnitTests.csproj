@@ -21,4 +21,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../../scripts/VersionRules.cs"
+      Link="Automation/VersionRules.cs" />
+  </ItemGroup>
+
 </Project>
