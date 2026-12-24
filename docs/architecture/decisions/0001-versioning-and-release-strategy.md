@@ -25,7 +25,7 @@ the latest successful release tag on that history. Before the first tag, use
 | `feat` | Minor |
 | `fix`, `perf` | Patch |
 | `docs`, `test`, `style`, `refactor`, `ci`, `chore` | None by themselves |
-| `build` | Explicit review of release impact |
+| `build`, including `build(deps)` | None by itself |
 
 Breaking changes take precedence regardless of type. Promotion to `1.0.0`
 requires an explicit decision. A release without a qualifying change is
@@ -33,6 +33,23 @@ skipped. Validation still runs independently of the title.
 
 The first dice feature yields `0.1.0`. A fix and a new shuffle feature after
 `v0.1.0` together yield `0.2.0`. Documentation alone leaves the tag unchanged.
+
+### Reviewing build and dependency changes
+
+Before merging, the reviewer assesses the impact on package consumers,
+including for automated dependency updates. Check the diff for changes to
+direct and transitive dependencies. Amend the PR title if needed and preserve
+the agreed title and any breaking change footer in the squash commit.
+CI uses that commit to calculate the increment without a separate approval step.
+
+- Use `build` for build tooling and `build(deps)` for dependency maintenance
+  with no consumer impact, such as updating xUnit.
+- Use `fix(deps)` for consumer-facing dependency fixes. Security fixes affecting
+  direct or transitive runtime dependencies require a package release.
+- Use `feat` for new consumer capabilities, such as supporting another target
+  framework.
+- Mark breaking changes explicitly, for example
+  `build!: remove support for .NET 10`. The breaking change rule takes precedence.
 
 ## Release sequence
 
@@ -46,7 +63,6 @@ The first dice feature yields `0.1.0`. A fix and a new shuffle feature after
 ## Consequences
 
 Release decisions depend on accurate squash messages and available Git history.
-Review the title against the diff and preserve any breaking change marker.
 Serialise publication for this package. If publication succeeds but verification
 or tagging fails, reconcile the existing package with the original build and
 revision before retrying. Never replace a published version or move a release tag.
