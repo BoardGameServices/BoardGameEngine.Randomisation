@@ -39,6 +39,8 @@ namespace BoardGameEngine.Randomisation.UnitTests.Automation
         [InlineData("fix!: remove deprecated behaviour")]
         [InlineData("fix(dice)!: remove deprecated behaviour")]
         [InlineData("refactor(contracts)!: reorganise contract namespaces")]
+        [InlineData("build!: remove support for .NET 10")]
+        [InlineData("build(deps)!: upgrade runtime dependency")]
         public void ClassifyCommit_WhenBreakingChange_ReturnsMajor(string commit)
         {
             // Arrange
@@ -94,6 +96,8 @@ namespace BoardGameEngine.Randomisation.UnitTests.Automation
         [InlineData("refactor: simplify dice rolling")]
         [InlineData("ci: update build workflow")]
         [InlineData("chore: update repository configuration")]
+        [InlineData("build: update .NET SDK")]
+        [InlineData("build(deps): update NSubstitute")]
         public void ClassifyCommit_WhenReleaseNotRequired_ReturnsNone(string commit)
         {
             // Act

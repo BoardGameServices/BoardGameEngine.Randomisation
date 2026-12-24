@@ -138,6 +138,7 @@ namespace BoardGameEngine.Automation
                 case "test":
                 case "chore":
                 case "ci":
+                case "build":
                     return VersionIncrement.None;
                 default:
                     throw new ArgumentException(
