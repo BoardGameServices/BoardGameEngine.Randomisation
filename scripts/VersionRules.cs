@@ -14,14 +14,23 @@ namespace BoardGameEngine.Automation
 
             var commitHeader = GetValidatedCommitHeader(commit);
 
-            if (commitHeader.EndsWith('!') || HasBreakingChangeFooter(commit))
+            var hasBreakingChangeMarker = commitHeader.EndsWith('!');
+
+            if (hasBreakingChangeMarker)
             {
-                return VersionIncrement.Major;
+                commitHeader = commitHeader[..^1];
             }
 
             var commitType = commitHeader.Split('(', 2)[0];
 
-            return GetVersionIncrement(commitType);
+            var defaultIncrement = GetVersionIncrement(commitType);
+
+            if (hasBreakingChangeMarker || HasBreakingChangeFooter(commit))
+            {
+                return VersionIncrement.Major;
+            }
+
+            return defaultIncrement;
         }
 
         private static string GetValidatedCommitHeader(string commit)
@@ -33,22 +42,72 @@ namespace BoardGameEngine.Automation
             if (commitParts.Length != 2)
             {
                 throw new ArgumentException(
-                    "Commit must contain a colon.", nameof(commit));
+                    "Commit must contain a colon.",
+                    nameof(commit));
             }
 
             if (string.IsNullOrWhiteSpace(commitParts[1]))
             {
                 throw new ArgumentException(
-                    "Commit must contain a description.", nameof(commit));
+                    "Commit must contain a description.",
+                    nameof(commit));
             }
 
             if (!commitParts[1].StartsWith(' '))
             {
                 throw new ArgumentException(
-                    "Commit description must start with a space.", nameof(commit));
+                    "Commit description must start with a space.",
+                    nameof(commit));
             }
 
-            return commitParts[0];
+            var commitHeader = commitParts[0];
+
+            ValidateCommitScope(commitHeader);
+
+            return commitHeader;
+        }
+
+        private static void ValidateCommitScope(string commitHeader)
+        {
+            var openingBracket = commitHeader.IndexOf('(');
+            var closingBracket = commitHeader.IndexOf(')');
+
+            if (openingBracket == -1 && closingBracket == -1)
+            {
+                return;
+            }
+
+            if (openingBracket == -1 || closingBracket < openingBracket)
+            {
+                throw new ArgumentException(
+                    "Commit scope must be enclosed in parentheses.",
+                    nameof(commitHeader));
+            }
+
+            var suffix = commitHeader[(closingBracket + 1)..];
+
+            if (suffix is not ("" or "!"))
+            {
+                throw new ArgumentException(
+                    "Commit scope must be followed by a colon or an exclamation mark.",
+                    nameof(commitHeader));
+            }
+
+            var scope = commitHeader[(openingBracket + 1)..closingBracket];
+
+            if (scope.Contains('('))
+            {
+                throw new ArgumentException(
+                    "Commit scope must not contain parentheses.",
+                    nameof(commitHeader));
+            }
+
+            if (string.IsNullOrWhiteSpace(scope))
+            {
+                throw new ArgumentException(
+                    "Commit scope must not be empty if present.",
+                    nameof(commitHeader));
+            }
         }
 
         private static bool HasBreakingChangeFooter(string commit)

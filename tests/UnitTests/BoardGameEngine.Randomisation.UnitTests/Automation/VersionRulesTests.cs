@@ -154,5 +154,79 @@ namespace BoardGameEngine.Randomisation.UnitTests.Automation
             // Act & Assert
             Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
         }
+
+        [Theory]
+        [InlineData("feat(): add rolling")]
+        [InlineData("feat()!: replace rolling")]
+        [InlineData("feat( ): add rolling")]
+        [InlineData("feat( )!: replace rolling")]
+        public void ClassifyCommit_WhenScopeIsEmpty_ThrowsArgumentException(string commit)
+        {
+            // Arrange
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
+        }
+
+        [Theory]
+        [InlineData("feat(dice: add rolling")]
+        [InlineData("feat(dice!: replace rolling")]
+        [InlineData("featdice): add rolling")]
+        [InlineData("featdice)!: replace rolling")]
+        [InlineData("feat)dice(: add rolling")]
+        public void ClassifyCommit_WhenScopeHasInvalidParentheses_ThrowsArgumentException(string commit)
+        {
+            // Arrange
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
+        }
+
+        [Theory]
+        [InlineData("feat(dice)extra: add rolling")]
+        [InlineData("feat(dice)extra!: replace rolling")]
+        [InlineData("feat(dice)!!: replace rolling")]
+        [InlineData("feat(dice) : add rolling")]
+        [InlineData("feat(dice) !: add rolling")]
+        [InlineData("feat(dice)! : add rolling")]
+        [InlineData("feat((dice): add rolling")]
+        [InlineData("feat(di(ce): add rolling")]
+        [InlineData("feat((dice)!: replace rolling")]
+        [InlineData("feat(dice)): add rolling")]
+        [InlineData("feat(di)ce): add rolling")]
+        [InlineData("feat((dice)): add rolling")]
+        [InlineData("feat(dice))!: replace rolling")]
+        public void ClassifyCommit_WhenScopeHasInvalidSuffix_ThrowsArgumentException(string commit)
+        {
+            // Arrange
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
+        }
+
+        [Theory]
+        [InlineData("feat!!: replace rolling")]
+        [InlineData("feat!!!: replace rolling")]
+        [InlineData("feat !: replace rolling")]
+        public void ClassifyCommit_WhenBreakingChangeMarkerIsInvalid_ThrowsArgumentException(string commit)
+        {
+            // Arrange
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
+        }
+
+        [Theory]
+        [InlineData("nonsense: update README")]
+        [InlineData("nonsense!: update README")]
+        [InlineData("nonsense(dice)!: replace rolling")]
+        [InlineData("nonsense: update README\n\nBREAKING CHANGE: Remove existing method.")]
+        public void ClassifyCommit_WhenCommitTypeIsUnsupported_ThrowsArgumentException(string commit)
+        {
+            // Arrange
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
+        }
     }
 }
