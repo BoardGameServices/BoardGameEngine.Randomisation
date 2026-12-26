@@ -232,5 +232,132 @@ namespace BoardGameEngine.Randomisation.UnitTests.Automation
             // Act & Assert
             Assert.Throws<ArgumentException>(() => VersionRules.ClassifyCommit(commit));
         }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenNoCommitsExist_ReturnsNone()
+        {
+            // Arrange
+            string[] commits = [];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.None, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenSingleFixExists_ReturnsPatch()
+        {
+            // Arrange
+            string[] commits = ["fix: correct dice bounds"];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.Patch, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenFixFollowedByFeature_ReturnsMinor()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "fix: correct dice bounds",
+                "feat: introduce shuffling"
+            ];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.Minor, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenFeatureFollowedByFix_ReturnsMinor()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "feat: introduce shuffling",
+                "fix: correct dice bounds"
+            ];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.Minor, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenNoCommitsRequireRelease_ReturnsNone()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "docs: update README",
+                "refactor: simplify dice rolling",
+                "chore: update repository settings"
+            ];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.None, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenMultipleFixesExist_ReturnsPatch()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "fix: correct dice bounds",
+                "fix: preserve the original collection"
+            ];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.Patch, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenBreakingChangeBetweenFeatureAndFix_ReturnsMajor()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "feat: introduce shuffling",
+                "refactor(dice)!: rename the roll method",
+                "fix: preserve the original collection"
+            ];
+
+            // Act
+            var result = VersionRules.DetermineHighestIncrement(commits);
+
+            // Assert
+            Assert.Equal(VersionIncrement.Major, result);
+        }
+
+        [Fact]
+        public void DetermineHighestIncrement_WhenUnsupportedTypeFollowsBreakingChange_ThrowsArgumentException()
+        {
+            // Arrange
+            string[] commits =
+            [
+                "refactor(dice)!: rename the roll method",
+                "nonsense: update README"
+            ];
+
+            // Act & Assert
+            Assert.Throws<ArgumentException>(() => VersionRules.DetermineHighestIncrement(commits));
+        }
     }
 }

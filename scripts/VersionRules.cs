@@ -33,6 +33,23 @@ namespace BoardGameEngine.Automation
             return defaultIncrement;
         }
 
+        internal static VersionIncrement DetermineHighestIncrement(IEnumerable<string> commits)
+        {
+            var highestIncrement = VersionIncrement.None;
+
+            foreach (var commit in commits)
+            {
+                var increment = ClassifyCommit(commit);
+
+                if (increment > highestIncrement)
+                {
+                    highestIncrement = increment;
+                }
+            }
+
+            return highestIncrement;
+        }
+
         private static string GetValidatedCommitHeader(string commit)
         {
             var commitTitle = commit.Split('\n', 2)[0];
