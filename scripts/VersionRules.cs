@@ -1,3 +1,5 @@
+using NuGet.Versioning;
+
 namespace BoardGameEngine.Automation
 {
     internal static class VersionRules
@@ -39,6 +41,27 @@ namespace BoardGameEngine.Automation
                 .Select(ClassifyCommit)
                 .DefaultIfEmpty(VersionIncrement.None)
                 .Max();
+        }
+
+        internal static NuGetVersion CalculateNextVersion(
+            NuGetVersion currentVersion,
+            VersionIncrement increment)
+        {
+            var effectiveIncrement = increment == VersionIncrement.Major && currentVersion.Major == 0
+                ? VersionIncrement.Minor
+                : increment;
+
+            return effectiveIncrement switch
+            {
+                VersionIncrement.Major => new NuGetVersion(currentVersion.Major + 1, 0, 0),
+                VersionIncrement.Minor => new NuGetVersion(currentVersion.Major, currentVersion.Minor + 1, 0),
+                VersionIncrement.Patch => new NuGetVersion(currentVersion.Major, currentVersion.Minor, currentVersion.Patch + 1),
+                VersionIncrement.None => currentVersion,
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(increment),
+                    increment,
+                    "Unsupported version increment."),
+            };
         }
 
         private static string GetValidatedCommitHeader(string commit)

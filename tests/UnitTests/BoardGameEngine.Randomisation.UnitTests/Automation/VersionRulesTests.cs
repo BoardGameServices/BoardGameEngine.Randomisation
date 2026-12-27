@@ -1,4 +1,5 @@
 using BoardGameEngine.Automation;
+using NuGet.Versioning;
 
 namespace BoardGameEngine.Randomisation.UnitTests.Automation
 {
@@ -358,6 +359,41 @@ namespace BoardGameEngine.Randomisation.UnitTests.Automation
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() => VersionRules.DetermineHighestIncrement(commits));
+        }
+
+        [Theory]
+        [InlineData("1.2.3", nameof(VersionIncrement.None), "1.2.3")]
+        [InlineData("1.2.3", nameof(VersionIncrement.Patch), "1.2.4")]
+        [InlineData("1.2.3", nameof(VersionIncrement.Minor), "1.3.0")]
+        [InlineData("1.2.3", nameof(VersionIncrement.Major), "2.0.0")]
+        [InlineData("0.1.2", nameof(VersionIncrement.Major), "0.2.0")]
+        public void CalculateNextVersion_ReturnsExpectedVersion(
+            string current,
+            string increment,
+            string expected)
+        {
+            // Arrange
+            var currentVersion = NuGetVersion.Parse(current);
+            var versionIncrement = Enum.Parse<VersionIncrement>(increment);
+            var expectedVersion = NuGetVersion.Parse(expected);
+
+            // Act
+            var result = VersionRules.CalculateNextVersion(currentVersion, versionIncrement);
+
+            // Assert
+            Assert.Equal(expectedVersion, result);
+        }
+
+        [Fact]
+        public void CalculateNextVersion_WhenIncrementIsUnsupported_ThrowsArgumentOutOfRangeException()
+        {
+            // Arrange
+            var currentVersion = new NuGetVersion(1, 2, 3);
+            var increment = (VersionIncrement)99;
+
+            // Act & Assert
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => VersionRules.CalculateNextVersion(currentVersion, increment));
         }
     }
 }
