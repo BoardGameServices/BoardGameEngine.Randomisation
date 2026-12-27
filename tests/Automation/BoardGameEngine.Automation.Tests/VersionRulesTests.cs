@@ -1,7 +1,6 @@
-using BoardGameEngine.Automation;
 using NuGet.Versioning;
 
-namespace BoardGameEngine.Randomisation.UnitTests.Automation
+namespace BoardGameEngine.Automation.Tests
 {
     public class VersionRulesTests
     {
