@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Compile Include="../../../scripts/VersionRules.cs" Link="VersionRules.cs" />
+	  <Compile Include="../../../scripts/GitHistory.cs" Link="GitHistory.cs" />
   </ItemGroup>
 
 </Project>
