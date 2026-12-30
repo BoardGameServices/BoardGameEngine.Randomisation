@@ -156,5 +156,125 @@ namespace BoardGameEngine.Automation.Tests
             await Assert.ThrowsAsync<FormatException>(
                 () => GitHistory.GetCurrentVersionAsync(repository.Path));
         }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenNoUnreleasedCommitsExist_ReturnsEmptyCollection()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v0.1.0");
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenSingleUnreleasedCommitExists_ReturnsCommit()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v0.1.0");
+            repository.Commit("fix: correct dice bounds");
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            var commit = Assert.Single(result);
+            Assert.Equal("fix: correct dice bounds", commit);
+        }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenMultipleUnreleasedCommitsExist_ReturnsAllUnreleasedCommits()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v0.1.0");
+
+            repository.Commit("fix: correct dice bounds");
+            repository.Commit("docs: update README");
+            repository.Commit("feat: introduce shuffling");
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            string[] expected =
+            [
+                "fix: correct dice bounds",
+                "docs: update README",
+                "feat: introduce shuffling"
+            ];
+
+            Assert.Equivalent(expected, result, strict: true);
+        }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenCommitContainsBreakingChangeFooter_PreservesCompleteMessage()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v0.1.0");
+
+            const string message =
+                "feat: change API\n\nBREAKING CHANGE: Remove existing method.";
+
+            repository.Commit(message);
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            var commit = Assert.Single(result);
+            Assert.Equal(message, commit);
+        }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenNoReleaseTagsExist_ReturnsAllCommits()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("chore: establish repository conventions");
+            repository.Commit("feat: introduce dice rolling");
+            repository.Commit("docs: update README");
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            string[] expected =
+            [
+                "chore: establish repository conventions",
+                "feat: introduce dice rolling",
+                "docs: update README"
+            ];
+
+            Assert.Equivalent(expected, result, strict: true);
+        }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenRepositoryIsEmpty_ReturnsEmptyCollection()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            Assert.Empty(result);
+        }
     }
 }

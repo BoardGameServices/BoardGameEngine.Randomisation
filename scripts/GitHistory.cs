@@ -9,24 +9,34 @@ namespace BoardGameEngine.Automation
 
         internal static async Task<NuGetVersion> GetCurrentVersionAsync(string path)
         {
-            var revision = await RunGitAsync(
-                path, "rev-parse", "--revs-only", "HEAD");
+            var context = await GetReleaseContextAsync(path);
 
-            if (string.IsNullOrWhiteSpace(revision))
+            return context.Version;
+        }
+
+        internal static async Task<IReadOnlyList<string>> GetUnreleasedCommitsAsync(string path)
+        {
+            var context = await GetReleaseContextAsync(path);
+
+            if (string.IsNullOrEmpty(context.Revision))
             {
-                return InitialVersion;
+                return [];
             }
 
+            var revisionRange = context.Version == InitialVersion
+                ? context.Revision
+                : $"v{context.Version}..{context.Revision}";
+
             var output = await RunGitAsync(
-                path, "tag", $"--merged={revision.Trim()}", "--list", "v[0-9]*");
+                path,
+                "log",
+                "--format=%B",
+                "-z",
+                revisionRange);
 
-            var tags = output.ReplaceLineEndings("\n")
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
-
-            return tags.Select(ParseReleaseTag)
-                .Where(version => !version.IsPrerelease)
-                .Max()
-                    ?? InitialVersion;
+            return output.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                .Select(commit => commit.TrimEnd('\r', '\n'))
+                .ToArray();
         }
 
         private static async Task<string> RunGitAsync(string path, params string[] arguments)
@@ -82,6 +92,38 @@ namespace BoardGameEngine.Automation
             }
 
             return version;
+        }
+
+        private static async Task<(NuGetVersion Version, string Revision)> GetReleaseContextAsync(string path)
+        {
+            var revision = await RunGitAsync(
+                path,
+                "rev-parse",
+                "--revs-only",
+                "HEAD");
+
+            if (string.IsNullOrWhiteSpace(revision))
+            {
+                return (InitialVersion, string.Empty);
+            }
+
+            revision = revision.Trim();
+
+            var output = await RunGitAsync(
+                path,
+                "tag",
+                $"--merged={revision}",
+                "--list",
+                "v[0-9]*");
+
+            var tags = output.ReplaceLineEndings("\n")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+            var version = tags.Select(ParseReleaseTag)
+                .Where(version => !version.IsPrerelease)
+                .Max() ?? InitialVersion;
+
+            return (version, revision);
         }
     }
 }
