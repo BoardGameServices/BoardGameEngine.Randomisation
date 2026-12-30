@@ -63,7 +63,8 @@ namespace BoardGameEngine.Automation
 
             if (process.ExitCode != 0)
             {
-                throw new InvalidOperationException(
+                throw new GitCommandException(
+                    process.ExitCode,
                     $"Git command failed: {error}");
             }
 

@@ -4,13 +4,13 @@ namespace BoardGameEngine.Automation.Tests.Helpers
 {
     internal sealed class TemporaryGitRepository : IDisposable
     {
-        private readonly DirectoryInfo _directory;
+        private readonly TemporaryDirectory _directory;
 
-        internal string Path => _directory.FullName;
+        internal string Path => _directory.Path;
 
         internal TemporaryGitRepository()
         {
-            _directory = Directory.CreateTempSubdirectory("BoardGameEngine-");
+            _directory = new TemporaryDirectory();
 
             try
             {
@@ -22,7 +22,7 @@ namespace BoardGameEngine.Automation.Tests.Helpers
             }
             catch
             {
-                DeleteRepository();
+                _directory.Dispose();
                 throw;
             }
         }
@@ -53,7 +53,7 @@ namespace BoardGameEngine.Automation.Tests.Helpers
 
         public void Dispose()
         {
-            DeleteRepository();
+            _directory.Dispose();
         }
 
         private string RunGit(params string[] arguments)
@@ -61,7 +61,7 @@ namespace BoardGameEngine.Automation.Tests.Helpers
             var startInfo = new ProcessStartInfo
             {
                 FileName = "git",
-                WorkingDirectory = _directory.FullName,
+                WorkingDirectory = _directory.Path,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
@@ -97,20 +97,6 @@ namespace BoardGameEngine.Automation.Tests.Helpers
             }
 
             return output;
-        }
-
-        private void DeleteRepository()
-        {
-            foreach (var file in _directory.EnumerateFiles(
-                "*", SearchOption.AllDirectories))
-            {
-                if (file.IsReadOnly)
-                {
-                    file.IsReadOnly = false;
-                }
-            }
-
-            _directory.Delete(recursive: true);
         }
     }
 }

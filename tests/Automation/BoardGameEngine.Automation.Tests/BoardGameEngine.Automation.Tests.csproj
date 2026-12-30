@@ -19,7 +19,9 @@
 
   <ItemGroup>
     <Compile Include="../../../scripts/VersionRules.cs" Link="VersionRules.cs" />
-	  <Compile Include="../../../scripts/GitHistory.cs" Link="GitHistory.cs" />
+	<Compile Include="../../../scripts/GitHistory.cs" Link="GitHistory.cs" />
+	<Compile Include="../../../scripts/VersionCalculator.cs" Link="VersionCalculator.cs" />
+	<Compile Include="../../../scripts/GitCommandException.cs" Link="GitCommandException.cs" />
   </ItemGroup>
 
 </Project>

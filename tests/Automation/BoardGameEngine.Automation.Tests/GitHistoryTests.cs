@@ -362,5 +362,26 @@ namespace BoardGameEngine.Automation.Tests
             // Assert
             Assert.Equal(expectedRevision, result.Revision);
         }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenGitCommandFails_ThrowsGitCommandException()
+        {
+            // Arrange
+            using var directory = new TemporaryDirectory();
+
+            var gitFile = Path.Combine(directory.Path, ".git");
+
+            await File.WriteAllTextAsync(
+                gitFile,
+                "invalid",
+                TestContext.Current.CancellationToken);
+
+            // Act
+            var exception = await Assert.ThrowsAsync<GitCommandException>(
+                () => GitHistory.GetReleaseContextAsync(directory.Path));
+
+            // Assert
+            Assert.NotEqual(0, exception.ExitCode);
+        }
     }
 }
