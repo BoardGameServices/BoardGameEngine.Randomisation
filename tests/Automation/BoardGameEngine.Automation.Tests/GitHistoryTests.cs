@@ -329,5 +329,38 @@ namespace BoardGameEngine.Automation.Tests
             // Assert
             Assert.Equal("Initial Commit", Assert.Single(result.UnreleasedCommits));
         }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenRepositoryIsEmpty_ReturnsEmptyRevision()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            // Act
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
+
+            // Assert
+            Assert.Empty(result.Revision);
+        }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenUnreleasedCommitExists_ReturnsCurrentRevision()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v0.1.0");
+
+            repository.Commit("fix: correct dice bounds");
+
+            var expectedRevision = repository.GetCurrentCommitHash();
+
+            // Act
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
+
+            // Assert
+            Assert.Equal(expectedRevision, result.Revision);
+        }
     }
 }

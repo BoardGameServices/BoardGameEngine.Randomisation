@@ -46,18 +46,24 @@ namespace BoardGameEngine.Automation.Tests.Helpers
             RunGit("switch", branch);
         }
 
+        public string GetCurrentCommitHash()
+        {
+            return RunGit("log", "-1", "--format=%H").Trim();
+        }
+
         public void Dispose()
         {
             DeleteRepository();
         }
 
-        private void RunGit(params string[] arguments)
+        private string RunGit(params string[] arguments)
         {
             var startInfo = new ProcessStartInfo
             {
                 FileName = "git",
                 WorkingDirectory = _directory.FullName,
                 UseShellExecute = false,
+                RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
 
@@ -77,15 +83,20 @@ namespace BoardGameEngine.Automation.Tests.Helpers
                 ?? throw new InvalidOperationException(
                     "Failed to start Git.");
 
-            var error = process.StandardError.ReadToEnd();
+            var errorTask = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEnd();
 
             process.WaitForExit();
+
+            var error = errorTask.GetAwaiter().GetResult();
 
             if (process.ExitCode != 0)
             {
                 throw new InvalidOperationException(
                     $"Git command failed: {error}");
             }
+
+            return output;
         }
 
         private void DeleteRepository()
