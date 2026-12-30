@@ -30,13 +30,30 @@ namespace BoardGameEngine.Automation
             var output = await RunGitAsync(
                 path,
                 "log",
-                "--format=%B",
+                "--format=%P%n%s%n%B",
                 "-z",
                 revisionRange);
 
-            return output.Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                .Select(commit => commit.TrimEnd('\r', '\n'))
-                .ToArray();
+            var commits = new List<string>();
+
+            foreach (var commit in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = commit.Split('\n', 3);
+
+                var parents = parts[0];
+                var subject = parts[1];
+                var message = parts[2];
+
+                if (context.Version == InitialVersion
+                    && IsRepositoryInitialisationCommit(parents, subject))
+                {
+                    continue;
+                }
+
+                commits.Add(message.TrimEnd('\r', '\n'));
+            }
+
+            return commits;
         }
 
         private static async Task<string> RunGitAsync(string path, params string[] arguments)
@@ -124,6 +141,14 @@ namespace BoardGameEngine.Automation
                 .Max() ?? InitialVersion;
 
             return (version, revision);
+        }
+
+        private static bool IsRepositoryInitialisationCommit(
+            string parents,
+            string subject)
+        {
+            return string.IsNullOrEmpty(parents) &&
+                subject == "Initial commit";
         }
     }
 }

@@ -276,5 +276,28 @@ namespace BoardGameEngine.Automation.Tests
             // Assert
             Assert.Empty(result);
         }
+
+        [Fact]
+        public async Task GetUnreleasedCommitsAsync_WhenRootIsInitialCommit_ExcludesInitialCommit()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("Initial commit");
+            repository.Commit("chore: establish repository conventions");
+            repository.Commit("feat: introduce dice rolling");
+
+            // Act
+            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+
+            // Assert
+            string[] expected =
+            [
+                "chore: establish repository conventions",
+                "feat: introduce dice rolling"
+            ];
+
+            Assert.Equivalent(expected, result, strict: true);
+        }
     }
 }
