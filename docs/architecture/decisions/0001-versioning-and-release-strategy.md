@@ -34,6 +34,17 @@ skipped. Validation still runs independently of the title.
 The first dice feature yields `0.1.0`. A fix and a new shuffle feature after
 `v0.1.0` together yield `0.2.0`. Documentation alone leaves the tag unchanged.
 
+### Repository initialisation
+
+Before the first release, exclude a root commit (a commit with no parents)
+from version calculation only if its subject is exactly `Initial commit`.
+This accommodates GitHub's default repository initialisation message without
+rewriting history or creating a `v0.0.0` tag.
+
+All other unreleased commits remain subject to Conventional Commit validation,
+including a root commit titled `Initial Commit` or a later commit titled
+`Initial commit`.
+
 ### Reviewing build and dependency changes
 
 Before merging, the reviewer assesses the impact on package consumers,
