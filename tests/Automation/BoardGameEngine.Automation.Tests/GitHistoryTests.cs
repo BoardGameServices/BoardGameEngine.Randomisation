@@ -6,20 +6,20 @@ namespace BoardGameEngine.Automation.Tests
     public class GitHistoryTests
     {
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenNoReleaseTagsExist_ReturnsZeroVersionAsync()
+        public async Task GetReleaseContextAsync_WhenRepositoryIsEmpty_ReturnsInitialVersion()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 0, 0), result);
+            Assert.Equal(new NuGetVersion(0, 0, 0), result.CurrentVersion);
         }
 
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenReleaseTagExists_ReturnsTaggedVersionAsync()
+        public async Task GetReleaseContextAsync_WhenReleaseTagExists_ReturnsTaggedVersion()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -28,10 +28,10 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag("v0.1.0");
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 1, 0), result);
+            Assert.Equal(new NuGetVersion(0, 1, 0), result.CurrentVersion);
         }
 
         [Theory]
@@ -40,7 +40,7 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("v0.1.99", "v0.2.0", "0.2.0")]
         [InlineData("v1.9.9", "v2.0.0", "2.0.0")]
         [InlineData("v1.9.10", "v1.9.9", "1.9.10")]
-        public async Task GetCurrentVersionAsync_WhenMultipleReleaseTagsExist_ReturnsHighestVersion(
+        public async Task GetReleaseContextAsync_WhenMultipleReleaseTagsExist_ReturnsHighestVersion(
             string firstTag,
             string secondTag,
             string expected)
@@ -55,14 +55,14 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag(secondTag);
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(NuGetVersion.Parse(expected), result);
+            Assert.Equal(NuGetVersion.Parse(expected), result.CurrentVersion);
         }
 
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenPrereleaseTagExists_ReturnsHighestStableVersion()
+        public async Task GetReleaseContextAsync_WhenPrereleaseTagExists_ReturnsHighestStableVersion()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -74,14 +74,14 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag("v0.2.0-beta.1");
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 1, 0), result);
+            Assert.Equal(new NuGetVersion(0, 1, 0), result.CurrentVersion);
         }
 
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenOnlyPrereleaseTagsExist_ReturnsZeroVersion()
+        public async Task GetReleaseContextAsync_WhenOnlyPrereleaseTagsExist_ReturnsInitialVersion()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -93,14 +93,14 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag("v0.1.0-beta.2");
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 0, 0), result);
+            Assert.Equal(new NuGetVersion(0, 0, 0), result.CurrentVersion);
         }
 
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenHigherVersionExistsOnUnmergedBranch_IgnoresTag()
+        public async Task GetReleaseContextAsync_WhenHigherVersionExistsOnUnmergedBranch_IgnoresTag()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -115,14 +115,14 @@ namespace BoardGameEngine.Automation.Tests
             repository.SwitchBranch("main");
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 1, 0), result);
+            Assert.Equal(new NuGetVersion(0, 1, 0), result.CurrentVersion);
         }
 
         [Fact]
-        public async Task GetCurrentVersionAsync_WhenUnrelatedTagsExist_IgnoresThem()
+        public async Task GetReleaseContextAsync_WhenUnrelatedTagsExist_IgnoresThem()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -133,10 +133,10 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag("versioning-baseline");
 
             // Act
-            var result = await GitHistory.GetCurrentVersionAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Equal(new NuGetVersion(0, 1, 0), result);
+            Assert.Equal(new NuGetVersion(0, 1, 0), result.CurrentVersion);
         }
 
         [Theory]
@@ -144,7 +144,7 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("v1.2")]
         [InlineData("v1.2.3.4")]
         [InlineData("v0.2,0")]
-        public async Task GetCurrentVersionAsync_WhenReleaseTagIsMalformed_ThrowsFormatException(string tag)
+        public async Task GetReleaseContextAsync_WhenReleaseTagIsMalformed_ThrowsFormatException(string tag)
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -154,11 +154,11 @@ namespace BoardGameEngine.Automation.Tests
 
             // Act & Assert
             await Assert.ThrowsAsync<FormatException>(
-                () => GitHistory.GetCurrentVersionAsync(repository.Path));
+                () => GitHistory.GetReleaseContextAsync(repository.Path));
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenNoUnreleasedCommitsExist_ReturnsEmptyCollection()
+        public async Task GetReleaseContextAsync_WhenHeadIsTaggedForRelease_ReturnsNoUnreleasedCommits()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -167,14 +167,14 @@ namespace BoardGameEngine.Automation.Tests
             repository.Tag("v0.1.0");
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Empty(result);
+            Assert.Empty(result.UnreleasedCommits);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenSingleUnreleasedCommitExists_ReturnsCommit()
+        public async Task GetReleaseContextAsync_WhenSingleUnreleasedCommitExists_ReturnsCommit()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -184,15 +184,15 @@ namespace BoardGameEngine.Automation.Tests
             repository.Commit("fix: correct dice bounds");
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            var commit = Assert.Single(result);
+            var commit = Assert.Single(result.UnreleasedCommits);
             Assert.Equal("fix: correct dice bounds", commit);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenMultipleUnreleasedCommitsExist_ReturnsAllUnreleasedCommits()
+        public async Task GetReleaseContextAsync_WhenMultipleUnreleasedCommitsExist_ReturnsAllUnreleasedCommits()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -205,7 +205,7 @@ namespace BoardGameEngine.Automation.Tests
             repository.Commit("feat: introduce shuffling");
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
             string[] expected =
@@ -215,11 +215,11 @@ namespace BoardGameEngine.Automation.Tests
                 "feat: introduce shuffling"
             ];
 
-            Assert.Equivalent(expected, result, strict: true);
+            Assert.Equivalent(expected, result.UnreleasedCommits, strict: true);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenCommitContainsBreakingChangeFooter_PreservesCompleteMessage()
+        public async Task GetReleaseContextAsync_WhenCommitContainsBreakingChangeFooter_PreservesCompleteMessage()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -227,21 +227,20 @@ namespace BoardGameEngine.Automation.Tests
             repository.Commit("feat: introduce dice rolling");
             repository.Tag("v0.1.0");
 
-            const string message =
-                "feat: change API\n\nBREAKING CHANGE: Remove existing method.";
+            const string message = "feat: change API\n\nBREAKING CHANGE: Remove existing method.";
 
             repository.Commit(message);
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            var commit = Assert.Single(result);
+            var commit = Assert.Single(result.UnreleasedCommits);
             Assert.Equal(message, commit);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenNoReleaseTagsExist_ReturnsAllCommits()
+        public async Task GetReleaseContextAsync_WhenNoReleaseTagsExist_ReturnsAllCommits()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -251,7 +250,7 @@ namespace BoardGameEngine.Automation.Tests
             repository.Commit("docs: update README");
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
             string[] expected =
@@ -261,24 +260,24 @@ namespace BoardGameEngine.Automation.Tests
                 "docs: update README"
             ];
 
-            Assert.Equivalent(expected, result, strict: true);
+            Assert.Equivalent(expected, result.UnreleasedCommits, strict: true);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenRepositoryIsEmpty_ReturnsEmptyCollection()
+        public async Task GetReleaseContextAsync_WhenRepositoryIsEmpty_ReturnsNoUnreleasedCommits()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
-            Assert.Empty(result);
+            Assert.Empty(result.UnreleasedCommits);
         }
 
         [Fact]
-        public async Task GetUnreleasedCommitsAsync_WhenRootIsInitialCommit_ExcludesInitialCommit()
+        public async Task GetReleaseContextAsync_WhenRootIsInitialCommit_ExcludesInitialCommit()
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
@@ -288,7 +287,7 @@ namespace BoardGameEngine.Automation.Tests
             repository.Commit("feat: introduce dice rolling");
 
             // Act
-            var result = await GitHistory.GetUnreleasedCommitsAsync(repository.Path);
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
 
             // Assert
             string[] expected =
@@ -297,7 +296,38 @@ namespace BoardGameEngine.Automation.Tests
                 "feat: introduce dice rolling"
             ];
 
-            Assert.Equivalent(expected, result, strict: true);
+            Assert.Equivalent(expected, result.UnreleasedCommits, strict: true);
+        }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenNonRootCommitHasInitialCommitSubject_IncludesCommit()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Commit("Initial commit");
+
+            // Act
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
+
+            // Assert
+            Assert.Contains("Initial commit", result.UnreleasedCommits);
+        }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenInitialCommitSubjectDiffersInCase_IncludesRootCommit()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+
+            repository.Commit("Initial Commit");
+
+            // Act
+            var result = await GitHistory.GetReleaseContextAsync(repository.Path);
+
+            // Assert
+            Assert.Equal("Initial Commit", Assert.Single(result.UnreleasedCommits));
         }
     }
 }

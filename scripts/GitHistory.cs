@@ -7,53 +7,23 @@ namespace BoardGameEngine.Automation
     {
         private static readonly NuGetVersion InitialVersion = new(0, 0, 0);
 
-        internal static async Task<NuGetVersion> GetCurrentVersionAsync(string path)
+        internal static async Task<ReleaseContext> GetReleaseContextAsync(string path)
         {
-            var context = await GetReleaseContextAsync(path);
+            var revision = await GetCurrentRevisionAsync(path);
 
-            return context.Version;
-        }
-
-        internal static async Task<IReadOnlyList<string>> GetUnreleasedCommitsAsync(string path)
-        {
-            var context = await GetReleaseContextAsync(path);
-
-            if (string.IsNullOrEmpty(context.Revision))
+            if (string.IsNullOrEmpty(revision))
             {
-                return [];
+                return new ReleaseContext(InitialVersion, string.Empty, []);
             }
 
-            var revisionRange = context.Version == InitialVersion
-                ? context.Revision
-                : $"v{context.Version}..{context.Revision}";
+            var currentVersion = await GetCurrentVersionAsync(path, revision);
 
-            var output = await RunGitAsync(
+            var commits = await GetUnreleasedCommitsAsync(
                 path,
-                "log",
-                "--format=%P%n%s%n%B",
-                "-z",
-                revisionRange);
+                currentVersion,
+                revision);
 
-            var commits = new List<string>();
-
-            foreach (var commit in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var parts = commit.Split('\n', 3);
-
-                var parents = parts[0];
-                var subject = parts[1];
-                var message = parts[2];
-
-                if (context.Version == InitialVersion
-                    && IsRepositoryInitialisationCommit(parents, subject))
-                {
-                    continue;
-                }
-
-                commits.Add(message.TrimEnd('\r', '\n'));
-            }
-
-            return commits;
+            return new ReleaseContext(currentVersion, revision, commits);
         }
 
         private static async Task<string> RunGitAsync(string path, params string[] arguments)
@@ -111,7 +81,15 @@ namespace BoardGameEngine.Automation
             return version;
         }
 
-        private static async Task<(NuGetVersion Version, string Revision)> GetReleaseContextAsync(string path)
+        private static bool IsRepositoryInitialisationCommit(
+            string parents,
+            string subject)
+        {
+            return string.IsNullOrEmpty(parents) &&
+                subject == "Initial commit";
+        }
+
+        private static async Task<string> GetCurrentRevisionAsync(string path)
         {
             var revision = await RunGitAsync(
                 path,
@@ -119,13 +97,13 @@ namespace BoardGameEngine.Automation
                 "--revs-only",
                 "HEAD");
 
-            if (string.IsNullOrWhiteSpace(revision))
-            {
-                return (InitialVersion, string.Empty);
-            }
+            return revision.Trim();
+        }
 
-            revision = revision.Trim();
-
+        private static async Task<NuGetVersion> GetCurrentVersionAsync(
+            string path,
+            string revision)
+        {
             var output = await RunGitAsync(
                 path,
                 "tag",
@@ -136,19 +114,53 @@ namespace BoardGameEngine.Automation
             var tags = output.ReplaceLineEndings("\n")
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-            var version = tags.Select(ParseReleaseTag)
+            return tags
+                .Select(ParseReleaseTag)
                 .Where(version => !version.IsPrerelease)
                 .Max() ?? InitialVersion;
-
-            return (version, revision);
         }
 
-        private static bool IsRepositoryInitialisationCommit(
-            string parents,
-            string subject)
+        private static async Task<IReadOnlyList<string>> GetUnreleasedCommitsAsync(
+            string path,
+            NuGetVersion currentVersion,
+            string revision)
         {
-            return string.IsNullOrEmpty(parents) &&
-                subject == "Initial commit";
+            var revisionRange = currentVersion == InitialVersion
+                ? revision
+                : $"v{currentVersion}..{revision}";
+
+            var output = await RunGitAsync(
+                path,
+                "log",
+                "--format=%P%n%s%n%B",
+                "-z",
+                revisionRange);
+
+            var commits = new List<string>();
+
+            foreach (var commit in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = commit.Split('\n', 3);
+
+                var parents = parts[0];
+                var subject = parts[1];
+                var message = parts[2];
+
+                if (currentVersion == InitialVersion &&
+                    IsRepositoryInitialisationCommit(parents, subject))
+                {
+                    continue;
+                }
+
+                commits.Add(message.TrimEnd('\r', '\n'));
+            }
+
+            return commits;
         }
     }
+
+    internal sealed record ReleaseContext(
+        NuGetVersion CurrentVersion,
+        string Revision,
+        IReadOnlyList<string> UnreleasedCommits);
 }
