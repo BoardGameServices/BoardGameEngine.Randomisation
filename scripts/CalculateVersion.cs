@@ -11,4 +11,5 @@ using BoardGameEngine.Automation;
 return await VersionCalculator.RunAsync(
     Directory.GetCurrentDirectory(),
     Console.Out,
-    Console.Error);
+    Console.Error,
+    args);
