@@ -14,7 +14,7 @@ namespace BoardGameEngine.Automation.Tests.Helpers
 
             try
             {
-                RunGit("init", "--quiet");
+                RunGit("init", "--quiet", "--initial-branch=main");
                 RunGit("config", "--local", "user.name", "Integration Tests");
                 RunGit("config", "--local", "user.email", "tests@example.com");
                 RunGit("config", "--local", "commit.gpgSign", "false");
