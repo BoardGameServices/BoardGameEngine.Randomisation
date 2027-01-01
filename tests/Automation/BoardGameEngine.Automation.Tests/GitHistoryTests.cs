@@ -157,14 +157,17 @@ namespace BoardGameEngine.Automation.Tests
                 () => GitHistory.GetReleaseContextAsync(repository.Path));
         }
 
-        [Fact]
-        public async Task GetReleaseContextAsync_WhenHeadIsTaggedForRelease_ReturnsNoUnreleasedCommits()
+        [Theory]
+        [InlineData("v0.0.0")]
+        [InlineData("v0.1.0")]
+        [InlineData("v1.2.3+build.7")]
+        public async Task GetReleaseContextAsync_WhenHeadIsTaggedForRelease_ReturnsNoUnreleasedCommits(string tag)
         {
             // Arrange
             using var repository = new TemporaryGitRepository();
 
             repository.Commit("feat: introduce dice rolling");
-            repository.Tag("v0.1.0");
+            repository.Tag(tag);
 
             // Act
             var result = await GitHistory.GetReleaseContextAsync(repository.Path);

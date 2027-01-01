@@ -16,14 +16,17 @@ namespace BoardGameEngine.Automation
                 return new ReleaseContext(InitialVersion, string.Empty, []);
             }
 
-            var currentVersion = await GetCurrentVersionAsync(path, revision);
+            var releaseTag = await GetLatestReleaseTagAsync(path, revision);
 
             var commits = await GetUnreleasedCommitsAsync(
                 path,
-                currentVersion,
+                releaseTag,
                 revision);
 
-            return new ReleaseContext(currentVersion, revision, commits);
+            return new ReleaseContext(
+                releaseTag?.Version ?? InitialVersion,
+                revision,
+                commits);
         }
 
         private static async Task<string> RunGitAsync(string path, params string[] arguments)
@@ -71,7 +74,7 @@ namespace BoardGameEngine.Automation
             return output;
         }
 
-        private static NuGetVersion ParseReleaseTag(string tag)
+        private static ReleaseTag ParseReleaseTag(string tag)
         {
             if (!NuGetVersion.TryParseStrict(tag[1..], out var version))
             {
@@ -79,7 +82,7 @@ namespace BoardGameEngine.Automation
                     $"Release tag '{tag}' is not a valid semantic version.");
             }
 
-            return version;
+            return new ReleaseTag(tag, version);
         }
 
         private static bool IsRepositoryInitialisationCommit(
@@ -101,7 +104,7 @@ namespace BoardGameEngine.Automation
             return revision.Trim();
         }
 
-        private static async Task<NuGetVersion> GetCurrentVersionAsync(
+        private static async Task<ReleaseTag?> GetLatestReleaseTagAsync(
             string path,
             string revision)
         {
@@ -117,18 +120,18 @@ namespace BoardGameEngine.Automation
 
             return tags
                 .Select(ParseReleaseTag)
-                .Where(version => !version.IsPrerelease)
-                .Max() ?? InitialVersion;
+                .Where(tag => !tag.Version.IsPrerelease)
+                .MaxBy(tag => tag.Version);
         }
 
         private static async Task<IReadOnlyList<string>> GetUnreleasedCommitsAsync(
             string path,
-            NuGetVersion currentVersion,
+            ReleaseTag? releaseTag,
             string revision)
         {
-            var revisionRange = currentVersion == InitialVersion
+            var revisionRange = releaseTag is null
                 ? revision
-                : $"v{currentVersion}..{revision}";
+                : $"{releaseTag.Name}..{revision}";
 
             var output = await RunGitAsync(
                 path,
@@ -147,8 +150,8 @@ namespace BoardGameEngine.Automation
                 var subject = parts[1];
                 var message = parts[2];
 
-                if (currentVersion == InitialVersion &&
-                    IsRepositoryInitialisationCommit(parents, subject))
+                if (releaseTag is null
+                    && IsRepositoryInitialisationCommit(parents, subject))
                 {
                     continue;
                 }
@@ -158,6 +161,10 @@ namespace BoardGameEngine.Automation
 
             return commits;
         }
+
+        private sealed record ReleaseTag(
+            string Name,
+            NuGetVersion Version);
     }
 
     internal sealed record ReleaseContext(
