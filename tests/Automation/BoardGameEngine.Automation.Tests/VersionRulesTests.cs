@@ -56,6 +56,11 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("docs: update README\n\nbreaking change: example")]
         [InlineData("docs: update README\n\nBreaking Change: example")]
         [InlineData("docs: update README\n\nThis mentions BREAKING CHANGE: as an example.")]
+        [InlineData("docs: explain conventions\n\nThe following is an example:\nBREAKING CHANGE: Remove existing method.")]
+        [InlineData("docs: update README\n\nBREAKING CHANGE: ")]
+        [InlineData("docs: update README\n\nBREAKING-CHANGE: ")]
+        [InlineData("docs: update README\n\nBREAKING CHANGE:    ")]
+        [InlineData("docs: update README\n\nRefs: #123\nBREAKING CHANGE: ")]
         public void ClassifyCommit_WhenBreakingChangeMarkerIsInvalid_ReturnsNone(string commit)
         {
             // Arrange
@@ -78,6 +83,11 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("feat: change API\n\nBREAKING CHANGE: Remove existing method.\nRefs: #123")]
         [InlineData("feat: change API\n\nRefs: #123\nBREAKING CHANGE: Remove existing method.\nReviewed-by: Matt")]
         [InlineData("feat: change API\r\n\r\nBREAKING CHANGE: Remove existing method.\r\nRefs: #123")]
+        [InlineData("refactor: replace API\n\nBREAKING CHANGE: Remove existing method.\n\nConsumers must migrate to the replacement method.")]
+        [InlineData("fix: correct behaviour\n\nBREAKING-CHANGE: Remove existing method.\n\nRefs: #123")]
+        [InlineData("feat: change API\r\n\r\nBREAKING CHANGE: Remove existing method.\r\n\r\nMigration instructions.")]
+        [InlineData("feat: change API\n\nCloses #123\nBREAKING CHANGE: Remove existing method.")]
+        [InlineData("feat: change API\n\nCloses #123: Resolve issue\nBREAKING CHANGE: Remove existing method.")]
         public void ClassifyCommit_WhenBreakingChangeInFooter_ReturnsMajor(string commit)
         {
             // Arrange

@@ -10,6 +10,12 @@ namespace BoardGameEngine.Automation
             "BREAKING-CHANGE: "
         ];
 
+        private static readonly string[] FooterSeparators =
+        [
+            ": ",
+            " #"
+        ];
+
         internal static VersionIncrement ClassifyCommit(string commit)
         {
             commit = commit.ReplaceLineEndings("\n").TrimEnd('\n');
@@ -143,15 +149,40 @@ namespace BoardGameEngine.Automation
 
         private static bool HasBreakingChangeFooter(string commit)
         {
-            var commitSections = commit.Split("\n\n");
+            var commitSections = commit.Split("\n\n", 2);
 
-            var commitFooter = commitSections.Length > 1
-                ? commitSections[^1]
-                : string.Empty;
+            if (commitSections.Length < 2)
+            {
+                return false;
+            }
 
-            var commitFooterLines = commitFooter.Split('\n');
+            var remainingLines = commitSections[1].Split('\n');
 
-            return commitFooterLines.Any(IsBreakingChangeFooter);
+            var isParagraphStart = true;
+            var isFooterSection = false;
+
+            foreach (var line in remainingLines)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    isParagraphStart = true;
+                    continue;
+                }
+
+                if (isParagraphStart && IsFooterDeclaration(line))
+                {
+                    isFooterSection = true;
+                }
+
+                if (isFooterSection && IsBreakingChangeFooter(line))
+                {
+                    return true;
+                }
+
+                isParagraphStart = false;
+            }
+
+            return false;
         }
 
         private static VersionIncrement GetVersionIncrement(string commitType)
@@ -179,8 +210,48 @@ namespace BoardGameEngine.Automation
 
         private static bool IsBreakingChangeFooter(string line)
         {
+            if (!IsFooterDeclaration(line))
+            {
+                return false;
+            }
+
             return BreakingChangePrefixes.Any(prefix =>
                 line.StartsWith(prefix, StringComparison.Ordinal));
+        }
+
+        private static bool IsFooterDeclaration(string line)
+        {
+            var separatorIndex = GetFooterSeparatorIndex(line);
+
+            if (separatorIndex <= 0)
+            {
+                return false;
+            }
+
+            var token = line[..separatorIndex];
+            var value = line[(separatorIndex + 2)..];
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            if (token == "BREAKING CHANGE")
+            {
+                return true;
+            }
+
+            return token.All(character =>
+                char.IsLetterOrDigit(character) || character == '-');
+        }
+
+        private static int GetFooterSeparatorIndex(string line)
+        {
+            return FooterSeparators
+                .Select(separator => line.IndexOf(separator, StringComparison.Ordinal))
+                .Where(index => index >= 0)
+                .DefaultIfEmpty(-1)
+                .Min();
         }
     }
 
