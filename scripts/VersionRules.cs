@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NuGet.Versioning;
 
 namespace BoardGameEngine.Automation
@@ -158,28 +159,61 @@ namespace BoardGameEngine.Automation
 
             var remainingLines = commitSections[1].Split('\n');
 
-            var isParagraphStart = true;
-            var isFooterSection = false;
+            var state = CommitParsingState.ParagraphStart;
 
             foreach (var line in remainingLines)
             {
                 if (string.IsNullOrWhiteSpace(line))
                 {
-                    isParagraphStart = true;
+                    state = state == CommitParsingState.Body
+                        ? CommitParsingState.ParagraphStart
+                        : state;
+
                     continue;
                 }
 
-                if (isParagraphStart && IsFooterDeclaration(line))
+                if (state == CommitParsingState.Body)
                 {
-                    isFooterSection = true;
+                    continue;
                 }
 
-                if (isFooterSection && IsBreakingChangeFooter(line))
+                if (TryGetFooterValue(line, out var value))
                 {
-                    return true;
+                    if (!IsBreakingChangeFooter(line))
+                    {
+                        state = CommitParsingState.Footer;
+                        continue;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        return true;
+                    }
+
+                    state = CommitParsingState.AwaitingBreakingChangeDescription;
+                    continue;
                 }
 
-                isParagraphStart = false;
+                switch (state)
+                {
+                    case CommitParsingState.AwaitingBreakingChangeDescription:
+                        return true;
+
+                    case CommitParsingState.ParagraphStart:
+                        state = CommitParsingState.Body;
+                        break;
+
+                    case CommitParsingState.Footer:
+                        break;
+
+                    case CommitParsingState.Body:
+                        throw new UnreachableException(
+                            "Body content should have been handled before processing footer declarations.");
+
+                    default:
+                        throw new InvalidOperationException(
+                            $"Unsupported commit parsing state: {state}.");
+                }
             }
 
             return false;
@@ -210,39 +244,8 @@ namespace BoardGameEngine.Automation
 
         private static bool IsBreakingChangeFooter(string line)
         {
-            if (!IsFooterDeclaration(line))
-            {
-                return false;
-            }
-
             return BreakingChangePrefixes.Any(prefix =>
                 line.StartsWith(prefix, StringComparison.Ordinal));
-        }
-
-        private static bool IsFooterDeclaration(string line)
-        {
-            var separatorIndex = GetFooterSeparatorIndex(line);
-
-            if (separatorIndex <= 0)
-            {
-                return false;
-            }
-
-            var token = line[..separatorIndex];
-            var value = line[(separatorIndex + 2)..];
-
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return false;
-            }
-
-            if (token == "BREAKING CHANGE")
-            {
-                return true;
-            }
-
-            return token.All(character =>
-                char.IsLetterOrDigit(character) || character == '-');
         }
 
         private static int GetFooterSeparatorIndex(string line)
@@ -252,6 +255,38 @@ namespace BoardGameEngine.Automation
                 .Where(index => index >= 0)
                 .DefaultIfEmpty(-1)
                 .Min();
+        }
+
+        private static bool TryGetFooterValue(string line, out string value)
+        {
+            value = string.Empty;
+
+            var separatorIndex = GetFooterSeparatorIndex(line);
+
+            if (separatorIndex <= 0)
+            {
+                return false;
+            }
+
+            var token = line[..separatorIndex];
+
+            if (token != "BREAKING CHANGE" &&
+                !token.All(character => char.IsLetterOrDigit(character) || character == '-'))
+            {
+                return false;
+            }
+
+            value = line[(separatorIndex + 2)..];
+
+            return true;
+        }
+
+        private enum CommitParsingState
+        {
+            ParagraphStart,
+            Body,
+            Footer,
+            AwaitingBreakingChangeDescription
         }
     }
 

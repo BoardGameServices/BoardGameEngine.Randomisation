@@ -61,6 +61,9 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("docs: update README\n\nBREAKING-CHANGE: ")]
         [InlineData("docs: update README\n\nBREAKING CHANGE:    ")]
         [InlineData("docs: update README\n\nRefs: #123\nBREAKING CHANGE: ")]
+        [InlineData("docs: update README\n\nBREAKING CHANGE: \nRefs: #123")]
+        [InlineData("docs: update README\n\nBREAKING CHANGE: \n\nRefs: #123")]
+        [InlineData("docs: update README\n\nBREAKING CHANGE: \n   \n")]
         public void ClassifyCommit_WhenBreakingChangeMarkerIsInvalid_ReturnsNone(string commit)
         {
             // Arrange
@@ -88,6 +91,10 @@ namespace BoardGameEngine.Automation.Tests
         [InlineData("feat: change API\r\n\r\nBREAKING CHANGE: Remove existing method.\r\n\r\nMigration instructions.")]
         [InlineData("feat: change API\n\nCloses #123\nBREAKING CHANGE: Remove existing method.")]
         [InlineData("feat: change API\n\nCloses #123: Resolve issue\nBREAKING CHANGE: Remove existing method.")]
+        [InlineData("refactor: replace API\n\nBREAKING CHANGE: \nConsumers must migrate.")]
+        [InlineData("refactor: replace API\n\nBREAKING-CHANGE: \nConsumers must migrate.")]
+        [InlineData("refactor: replace API\n\nBREAKING CHANGE: \n\nConsumers must migrate.")]
+        [InlineData("refactor: replace API\r\n\r\nBREAKING CHANGE: \r\nConsumers must migrate.")]
         public void ClassifyCommit_WhenBreakingChangeInFooter_ReturnsMajor(string commit)
         {
             // Arrange
