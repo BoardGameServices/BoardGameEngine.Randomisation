@@ -9,8 +9,10 @@ unless a concrete consumer requirement justifies a change.
 
 - Use short-lived branches from `main` and small squash-merged PRs. Write the
   PR title as a Conventional Commit describing the change to consumers.
-- Keep production code in `src/` and xUnit v3 tests in `tests/UnitTests/`.
-  Follow `.editorconfig`, centralise build policy in `Directory.Build.props`
+- Keep library code in `src/` and its xUnit v3 unit tests in `tests/UnitTests/`.
+- Keep delivery automation in `scripts/` and its unit and integration tests
+  in `tests/Automation/`.
+- Follow `.editorconfig`, centralise build policy in `Directory.Build.props`
   and dependency versions in `Directory.Packages.props`.
 - Document public APIs, including bounds, mutation and ordering guarantees.
   Use controlled randomness for deterministic tests. Repeated rolls and
