@@ -187,7 +187,7 @@ namespace BoardGameEngine.Automation
 
         private static VersionIncrement GetVersionIncrement(string commitType)
         {
-            switch (commitType)
+            switch (commitType.ToLowerInvariant())
             {
                 case "feat":
                     return VersionIncrement.Minor;

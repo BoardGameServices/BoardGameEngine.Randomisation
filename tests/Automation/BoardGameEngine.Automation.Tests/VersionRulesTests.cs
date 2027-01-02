@@ -404,5 +404,26 @@ namespace BoardGameEngine.Automation.Tests
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => VersionRules.CalculateNextVersion(currentVersion, increment));
         }
+
+        [Theory]
+        [InlineData("Feat: introduce shuffling", nameof(VersionIncrement.Minor))]
+        [InlineData("FEAT: introduce shuffling", nameof(VersionIncrement.Minor))]
+        [InlineData("FIX: correct dice bounds", nameof(VersionIncrement.Patch))]
+        [InlineData("Perf(dice): reduce allocations", nameof(VersionIncrement.Patch))]
+        [InlineData("Docs: update README", nameof(VersionIncrement.None))]
+        [InlineData("REFACTOR(api)!: replace API", nameof(VersionIncrement.Major))]
+        public void ClassifyCommit_WhenCommitTypeHasDifferentCasing_ReturnsExpectedIncrement(
+            string commit,
+            string expectedIncrement)
+        {
+            // Arrange
+            var expected = Enum.Parse<VersionIncrement>(expectedIncrement);
+
+            // Act
+            var result = VersionRules.ClassifyCommit(commit);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
     }
 }
