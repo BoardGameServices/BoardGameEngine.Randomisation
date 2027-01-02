@@ -34,6 +34,17 @@ skipped. Validation still runs independently of the title.
 The first dice feature yields `0.1.0`. A fix and a new shuffle feature after
 `v0.1.0` together yield `0.2.0`. Documentation alone leaves the tag unchanged.
 
+### Git history and release tags
+
+The caller must provide the complete history of the revision being versioned
+and all release tags on that history. A shallow checkout can hide both the
+latest release and unreleased changes. Even a full checkout can omit tags.
+
+The calculator is read-only. It must reject shallow repositories before
+selecting a release baseline, explain how to obtain the missing history and
+exit with a non-zero status without reporting a version. It never fetches
+history or tags itself.
+
 ### Repository initialisation
 
 Before the first release, exclude a root commit (a commit with no parents)
