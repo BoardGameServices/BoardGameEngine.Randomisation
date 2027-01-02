@@ -386,5 +386,22 @@ namespace BoardGameEngine.Automation.Tests
             // Assert
             Assert.NotEqual(0, exception.ExitCode);
         }
+
+        [Fact]
+        public async Task GetReleaseContextAsync_WhenRepositoryIsShallow_ThrowsShallowRepositoryException()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+            using var shallowRepository = new TemporaryDirectory();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v1.2.3");
+            repository.Commit("feat: introduce shuffling");
+
+            repository.CloneShallow(shallowRepository.Path);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ShallowRepositoryException>(() => GitHistory.GetReleaseContextAsync(shallowRepository.Path));
+        }
     }
 }

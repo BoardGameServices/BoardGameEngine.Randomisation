@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -22,6 +22,7 @@
 	<Compile Include="../../../scripts/GitHistory.cs" Link="GitHistory.cs" />
 	<Compile Include="../../../scripts/VersionCalculator.cs" Link="VersionCalculator.cs" />
 	<Compile Include="../../../scripts/GitCommandException.cs" Link="GitCommandException.cs" />
+	<Compile Include="../../../scripts/ShallowRepositoryException.cs" Link="ShallowRepositoryException.cs" />
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,8 @@ namespace BoardGameEngine.Automation
 
         internal static async Task<ReleaseContext> GetReleaseContextAsync(string path)
         {
+            await EnsureFullHistoryAsync(path);
+
             var revision = await GetCurrentRevisionAsync(path);
 
             if (string.IsNullOrEmpty(revision))
@@ -160,6 +162,19 @@ namespace BoardGameEngine.Automation
             }
 
             return commits;
+        }
+
+        private static async Task EnsureFullHistoryAsync(string path)
+        {
+            var output = await RunGitAsync(
+                path,
+                "rev-parse",
+                "--is-shallow-repository");
+
+            if (bool.Parse(output.Trim()))
+            {
+                throw new ShallowRepositoryException();
+            }
         }
 
         private sealed record ReleaseTag(

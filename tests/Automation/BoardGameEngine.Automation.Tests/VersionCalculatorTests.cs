@@ -231,5 +231,33 @@ namespace BoardGameEngine.Automation.Tests
                 () => Assert.Contains("Unsupported arguments.", error.ToString()),
                 () => Assert.Empty(output.ToString()));
         }
+
+        [Fact]
+        public async Task RunAsync_WhenRepositoryIsShallow_ReportsFailure()
+        {
+            // Arrange
+            using var repository = new TemporaryGitRepository();
+            using var shallowRepository = new TemporaryDirectory();
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+
+            repository.Commit("feat: introduce dice rolling");
+            repository.Tag("v1.2.3");
+            repository.Commit("feat: introduce shuffling");
+
+            repository.CloneShallow(shallowRepository.Path);
+
+            // Act
+            var result = await VersionCalculator.RunAsync(
+                shallowRepository.Path,
+                output,
+                error);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, result),
+                () => Assert.Contains("Version calculation requires a full Git history.", error.ToString()),
+                () => Assert.Empty(output.ToString()));
+        }
     }
 }

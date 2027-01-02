@@ -54,7 +54,8 @@ namespace BoardGameEngine.Automation
             catch (Exception exception) when (
                 exception is ArgumentException
                     or FormatException
-                    or GitCommandException)
+                    or GitCommandException
+                    or ShallowRepositoryException)
             {
                 error.WriteLine(exception.Message);
 

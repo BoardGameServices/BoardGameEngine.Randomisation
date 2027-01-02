@@ -51,6 +51,11 @@ namespace BoardGameEngine.Automation.Tests.Helpers
             return RunGit("log", "-1", "--format=%H").Trim();
         }
 
+        public void CloneShallow(string destination)
+        {
+            RunGit("clone", "--depth", "1", "--no-local", ".", destination);
+        }
+
         public void Dispose()
         {
             _directory.Dispose();
