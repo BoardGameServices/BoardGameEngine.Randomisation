@@ -31,6 +31,9 @@ Additional functionality will be introduced incrementally.
 For prerequisites, local development instructions and pre-commit hook
 configuration, see the [Development Setup Guide](docs/DevelopmentSetup.md).
 
+Our [versioning and release strategy](docs/architecture/decisions/0001-versioning-and-release-strategy.md)
+explains how squash commits determine the next package version.
+
 ## Project status
 
 This project is in early development. A NuGet package is not yet available.
